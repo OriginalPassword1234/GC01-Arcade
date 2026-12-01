@@ -1,0 +1,37 @@
+name: GC01 Crossy Road V2 signed candidate build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install toolchain dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld gcc binutils unzip
+          python -m pip install platformio pyelftools freetype-py bdflib
+      - name: Verify source and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f crossy-road-gc01-v2-source.zip ]]; then
+            mkdir -p "$RUNNER_TEMP/crossy"
+            unzip -q crossy-road-gc01-v2-source.zip -d "$RUNNER_TEMP/crossy"
+            bash "$RUNNER_TEMP/crossy/build.sh" "$GITHUB_WORKSPACE/dist"
+          else
+            bash build.sh "$GITHUB_WORKSPACE/dist"
+          fi
+      - name: Download verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crossy-road-v2-firmware
+          path: dist/
+          if-no-files-found: warn
